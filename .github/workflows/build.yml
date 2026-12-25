@@ -1,0 +1,35 @@
+name: Build Dora Seasons Shader (MB Loader)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  android_mb_loader:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unpack shader source ZIP if present
+        run: |
+          ZIP_FILE=$(ls -1 *Dora_Seasons_Shader*.zip 2>/dev/null | head -n 1)
+          if [ -n "$ZIP_FILE" ]; then
+            unzip -o "$ZIP_FILE" -x ".github/*"
+          fi
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Lazurite & Compile for MB Loader (Android)
+        run: |
+          pip install -r requirements.txt
+          chmod +x build.sh
+          ./build.sh setup
+          ./build.sh pack -p android -v 0
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Dora-Seasons-Shader-MB-Loader-Android
+          path: ./build/*.mcpack
