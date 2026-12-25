@@ -9,27 +9,39 @@ jobs:
   android_mb_loader:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - name: Unpack shader source ZIP if present
+      - name: Unpack dora_shaders.zip
         run: |
-          ZIP_FILE=$(ls -1 *Dora_Seasons_Shader*.zip 2>/dev/null | head -n 1)
-          if [ -n "$ZIP_FILE" ]; then
-            unzip -o "$ZIP_FILE" -x ".github/*"
+          ZIP_FILE=$(ls -1 *.zip 2>/dev/null | head -n 1)
+          if [ -z "$ZIP_FILE" ]; then
+            echo "ERROR: No .zip file found in repo root!"
+            ls -la
+            exit 1
           fi
+          echo "Unpacking $ZIP_FILE..."
+          unzip -o "$ZIP_FILE" -x ".github/*"
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
 
       - name: Install Lazurite & Compile for MB Loader (Android)
         run: |
+          REQ_PATH=$(find . -maxdepth 3 -name "requirements.txt" | head -n 1)
+          if [ -z "$REQ_PATH" ]; then
+            echo "ERROR: requirements.txt not found inside ZIP! Files extracted:"
+            ls -la
+            exit 1
+          fi
+          WORK_DIR=$(dirname "$REQ_PATH")
+          cd "$WORK_DIR"
           pip install -r requirements.txt
           chmod +x build.sh
           ./build.sh setup
           ./build.sh pack -p android -v 0
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: Dora-Seasons-Shader-MB-Loader-Android
-          path: ./build/*.mcpack
+          path: "**/build/*.mcpack"
